@@ -3,9 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
 
+  reactStrictMode: false,
+
   images: {
     remotePatterns: [
-      new URL("https://pedantic-elion-l6oabgj46.storage.c2.liara.space/**"),
+      {
+        protocol: "https",
+        hostname: "pedantic-elion-l6oabgj46.storage.c2.liara.space",
+        port: "",
+        pathname: "/**",
+      },
     ],
   },
 

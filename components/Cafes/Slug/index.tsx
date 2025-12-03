@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Avatar,
   Box,
@@ -8,14 +8,11 @@ import {
   Center,
   Collapsible,
   Flex,
-  GridItem,
   Group,
   HStack,
   Icon,
-  IconButton,
   SegmentGroup,
   Separator,
-  SimpleGrid,
   Stack,
   StackSeparator,
   Tabs,
@@ -23,87 +20,172 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { EffectCards, EffectCoverflow, Pagination } from "swiper/modules";
+import { EffectCards } from "swiper/modules";
 import "swiper/css/effect-cards";
-import { motion } from "framer-motion";
 // React Icons
 import {
   PiBookmarkSimpleLight,
   PiClock,
-  PiClockFill,
   PiHeart,
-  PiMapPin,
   PiMoonStars,
   PiShareFatFill,
   PiSun,
 } from "react-icons/pi";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { find } from "lodash";
-import { Cafe, dbCafes } from "@/statics_db/dbLocations";
-import Image from "next/image";
 import {
-  TbMapPin,
-  TbNorthStar,
-  TbSmartHome,
-  TbTransform,
-} from "react-icons/tb";
-import { LuChevronDown, LuFolder, LuUser } from "react-icons/lu";
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import { Cafe } from "@/statics_db/dbLocations";
+import Image from "next/image";
+import { TbNorthStar, TbSmartHome, TbTransform } from "react-icons/tb";
+import { LuChevronDown } from "react-icons/lu";
 import { FaHandsHelping } from "@react-icons/all-files/fa/FaHandsHelping";
 import CafeInformationUi from "@/components/ui/cafe-information.ui";
-import { FaClock, FaHeart, FaRegClock } from "react-icons/fa";
+import { FaHeart } from "react-icons/fa";
 import YektanetAd from "@/components/YektanetAd";
-
 import "swiper/css/effect-coverflow";
 import "swiper/css/pagination";
 import { nanoid } from "nanoid";
 import NeonBox from "@/components/ui/NeonBox";
+import Videos from "@/components/Cafes/Slug/Videos";
+import Navigation from "@/components/Cafes/Slug/Navigation";
+import useSWR from "swr";
+import useAxios from "@/hooks/useAxios";
+import store from "store2";
+import useFixedInformation from "@/components/Cafes/Slug/Store/zustand";
+import { useShallow } from "zustand/react/shallow";
+import AdvertisingUi from "@/components/ui/advertising.ui";
+import AuthModal from "@/components/Auth/modal";
+
+type Result = {
+  message: string;
+  result: Cafe;
+  statusCode: number;
+};
 
 const CafeSlug = () => {
   const { slug } = useParams();
-  const dbCoffee: Cafe | undefined = find(dbCafes, { id: Number(slug) });
+  // const dbCoffee: Cafe | undefined = find(dbCafes, { id: Number(slug) });
+  //
+  const { httpOperation } = useAxios();
+
+  const [setDefaults, features, bestFor, vibes] = useFixedInformation(
+    useShallow((state) => [
+      state.setDefaults,
+      state.features,
+      state.bestFor,
+      state.vibes,
+    ]),
+  );
+
+  console.log({ features, bestFor, vibes });
+
+  const { data: dbCoffee } = useSWR<Result>(
+    `/get/cafes/${slug}`,
+    (url: string) =>
+      httpOperation({
+        url,
+        method: "GET",
+      }),
+    {
+      refreshInterval: 0,
+      revalidateOnFocus: false,
+    },
+  );
 
   const router = useRouter();
 
   const render = useSearchParams().get("render");
 
+  const [media, setMedia] = useState<string | null>("تصاویر");
+
+  const localDbData: Partial<Cafe> = store.get(`/cafe/${slug}`);
+
+  const [isEditable, setEditable] = useState<{ [key: string]: boolean }>({
+    vibes: false,
+    features: false,
+    bestFor: false,
+  });
+
+  const handleEditability = (value) => {
+    setEditable((prevState) => ({
+      ...prevState, // برای حفظ مقادیر قبلی
+      [value]: !prevState[value], // تغییر وضعیت کلید داینامیک
+    }));
+
+    setDefaults({
+      id: dbCoffee?.result?.id,
+      features: dbCoffee?.result?.features,
+      vibes: dbCoffee?.result?.vibes,
+      bestFor: dbCoffee?.result?.bestFor,
+    });
+
+    // return router.push(`/cafes/${dbCoffee?.result?.id}?status=open`, {
+    //   scroll: false,
+    // });
+  };
+
   return (
     <Stack my={5}>
       <Flex justify={"center"} w={"full"}>
-        <SegmentGroup.Root size={"xs"}>
+        <SegmentGroup.Root
+          size={"xs"}
+          value={media}
+          onValueChange={(e) => setMedia(e.value)}
+        >
           <SegmentGroup.Indicator />
-          <SegmentGroup.Items items={["کاربران", "تصاویر", "ویدیو"]} />
+          <SegmentGroup.Items items={["تصاویر", "ویدیو"]} />
         </SegmentGroup.Root>
       </Flex>
 
-      <Box w={"full"} h={430} p={5}>
-        <Swiper
-          effect="cards"
-          grabCursor
-          modules={[EffectCards]}
-          className="mySwiper"
-          style={{ width: "100%", height: "100%" }}
-        >
-          {dbCoffee?.media?.images.map((image) => (
-            <SwiperSlide
-              key={image?.id}
-              className="w-full h-full relative rounded-xl  bg-yellow-300"
-            >
-              <Image alt={""} src={image?.url} fill objectFit={"cover"} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </Box>
+      {media === "تصاویر" ? (
+        <Box w={"full"} h={480} p={5}>
+          <Swiper
+            effect="cards"
+            grabCursor
+            modules={[EffectCards]}
+            cardsEffect={{
+              perSlideRotate: 3,
+              perSlideOffset: 5,
+            }}
+            style={{ width: "100%", height: "100%" }}
+          >
+            {dbCoffee?.result?.mediaImages.map((image) => (
+              <SwiperSlide
+                key={image?.id}
+                className="w-full h-full relative rounded-xl  bg-yellow-300"
+              >
+                <Image
+                  alt={""}
+                  src={image?.url || "/"}
+                  fill
+                  objectFit={"cover"}
+                  sizes="(max-width: 100%) 100vw , (max-width: 100%) 100vw"
+                />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        </Box>
+      ) : (
+        <>
+          <Videos videos={dbCoffee?.result?.mediaVideos} />
+        </>
+      )}
 
       {/* Header */}
 
       <HStack w={"full"} justify={"space-between"}>
         <HStack flex={2} justify="flex-start" py={5}>
-          <Avatar.Root size={"xl"}>
-            {/*<Avatar.Fallback>{dbCoffee?.name?.fa}</Avatar.Fallback>*/}
-            <Avatar.Image src={dbCoffee?.logo} />
+          <Avatar.Root size={"2xl"}>
+            <Avatar.Image src={dbCoffee?.result?.logo} />
           </Avatar.Root>
           <HStack>
-            <Text fontSize="xl">{dbCoffee?.name?.fa}</Text>
+            <Box>
+              <Text fontSize="xl">{dbCoffee?.result?.name?.fa}</Text>
+              <Text fontSize="2xs">#{dbCoffee?.result?.neighborhoods}</Text>
+            </Box>
           </HStack>
         </HStack>
 
@@ -129,7 +211,11 @@ const CafeSlug = () => {
             size={"sm"}
             variant="outline"
             onValueChange={(e) =>
-              router.push(`/cafes/${dbCoffee?.id}?render=${e.value}`, {
+              // window.location.replace(
+              //   `/cafes/${dbCoffee?.id}?render=${e.value}`,
+              // )
+
+              router.push(`/cafes/${dbCoffee?.result?.id}?render=${e.value}`, {
                 scroll: false,
               })
             }
@@ -137,24 +223,20 @@ const CafeSlug = () => {
             <Tabs.List dir={"rtl"}>
               <Tabs.Trigger value="information">
                 <Text lineClamp={1} fontSize={"xs"}>
-                  {dbCoffee?.name?.fa || ""}
+                  {dbCoffee?.result?.name?.fa || ""}
                 </Text>
-                <LuFolder />
               </Tabs.Trigger>
 
               <Tabs.Trigger value="comments">
                 <Text fontSize={"xs"}> نظرات </Text>
-                {/*<LuUser />*/}
               </Tabs.Trigger>
 
               <Tabs.Trigger value="2">
                 <Text fontSize={"xs"}>منو</Text>
-                {/*<LuUser />*/}
               </Tabs.Trigger>
 
-              <Tabs.Trigger value="3">
+              <Tabs.Trigger value="hours">
                 <Text fontSize={"xs"}>ساعات </Text>
-                {/*<LuUser />*/}
               </Tabs.Trigger>
 
               <Tabs.Trigger value="instagram">
@@ -171,9 +253,12 @@ const CafeSlug = () => {
               column={2}
               borderColor={"orange.fg/30"}
               title={"وایـــب"}
+              value={"vibes"}
               icon={TbSmartHome}
-              information={dbCoffee?.vibes}
+              information={isEditable.vibes ? vibes : dbCoffee?.result?.vibes}
               color={"orange.fg"}
+              isEditable={isEditable}
+              handleEditability={handleEditability}
             />
 
             <Separator />
@@ -183,9 +268,14 @@ const CafeSlug = () => {
               column={4}
               borderColor={"pink.fg/30"}
               title={" ویــــژگی ها"}
+              value={"features"}
               icon={TbNorthStar}
-              information={dbCoffee?.features}
+              information={
+                isEditable.features ? features : dbCoffee?.result?.features
+              }
               color={"pink.fg"}
+              isEditable={isEditable}
+              handleEditability={handleEditability}
             />
 
             <Separator />
@@ -195,89 +285,84 @@ const CafeSlug = () => {
               column={4}
               borderColor={"purple.fg/30"}
               title={"مناسبــ برای"}
+              value={"bestFor"}
               icon={TbTransform}
-              information={dbCoffee?.bestFor}
+              information={
+                isEditable.bestFor ? bestFor : dbCoffee?.result?.bestFor
+              }
               color={"purple.fg"}
+              isEditable={isEditable}
+              handleEditability={handleEditability}
             />
 
             <Separator />
+
+            <AdvertisingUi
+              isShow
+              AdvertisingId={"pos-article-display-112303"}
+            />
+
+            <Separator />
+
+            <Navigation dbCoffee={dbCoffee} />
+
+            {/*<Separator />*/}
+
+            {/*<Stack*/}
+            {/*  gapY={5}*/}
+            {/*  p={4}*/}
+            {/*  rounded={"lg"}*/}
+            {/*  border={"3px dotted"}*/}
+            {/*  borderColor={"yellow.focusRing/50"}*/}
+            {/*>*/}
+            {/*  <Box color={"yellow.fg"}>*/}
+            {/*    <Text as={"b"} fontSize={"small"}>*/}
+            {/*      اطلاعات ما ممکنه دقیق نباشه؟*/}
+            {/*    </Text>*/}
+            {/*    <Text fontSize={"xs"}>*/}
+            {/*      به ما کمک کن که اطلاعات*/}
+            {/*      {"   "}*/}
+            {/*      <b>" {dbCoffee?.result?.name?.fa} "</b>*/}
+            {/*      {"  "}*/}
+            {/*      رو دقیق تر به بقیه نشون بدیم.*/}
+            {/*    </Text>*/}
+            {/*  </Box>*/}
+
+            {/*  <Button*/}
+            {/*    bg={"yellow.fg"}*/}
+            {/*    placeSelf={"self-end"}*/}
+            {/*    size={"xs"}*/}
+            {/*    rounded={"lg"}*/}
+            {/*    onClick={() => router.push("/help-us", { scroll: false })}*/}
+            {/*  >*/}
+            {/*    <Icon as={FaHandsHelping} boxSize={5} />*/}
+            {/*    به کمکت نیاز داریم*/}
+            {/*  </Button>*/}
+            {/*</Stack>*/}
+
+            <Separator />
+
+            {/*<AdvertisingUi*/}
+            {/*  isShow*/}
+            {/*  AdvertisingId={"pos-article-display-112303"}*/}
+            {/*/>*/}
+
+            <AdvertisingUi
+              isShow
+              AdvertisingId={"pos-article-display-112303"}
+            />
+          </>
+        )}
+
+        {render === "hours" && (
+          <>
             <Stack
-              minH={"8rem"}
               w={"full"}
-              rounded={"lg"}
-              border={"3px dotted"}
-              borderColor={"fg/30"}
-              p={1}
-              my={8}
-            >
-              <Stack transform={"scale(.9)"} overflow={"hidden"}>
-                <YektanetAd adId={"pos-article-text-111795"} />
-              </Stack>
-            </Stack>
-
-            <Separator />
-
-            <Stack
-              gapY={5}
-              borderRight={"1px solid"}
-              borderColor={"red.emphasized"}
-            >
-              <Group color={"red.fg"} justify="center">
-                <Center
-                  border={"2px solid"}
-                  borderColor={"red.emphasized"}
-                  boxSize={"2.5rem"}
-                  rounded={"full"}
-                >
-                  <Icon as={PiMapPin} boxSize={5} />
-                </Center>
-
-                <VStack
-                  border={"2px solid"}
-                  borderColor={"red.emphasized"}
-                  py={2}
-                  px={5}
-                  rounded={"full"}
-                  w={"8rem"}
-                >
-                  <Text fontSize={"xs"} as={"b"}>
-                    مســیر یابی
-                  </Text>
-                </VStack>
-              </Group>
-
-              <Stack>
-                <Group justify={"space-between"} p={3}>
-                  <Button size={"2xs"}>مسیریابی با گوگل مپ</Button>
-                  <Image alt={""} src={"/GMap.png"} width={40} height={40} />
-                </Group>
-
-                <Group justify={"space-between"} p={3}>
-                  <Button size={"2xs"}>مسیریابی با نشــان</Button>
-                  <Image
-                    alt={""}
-                    src={"/neshan.jpg"}
-                    width={40}
-                    height={40}
-                    className={"rounded-lg"}
-                  />
-                </Group>
-
-                <Group justify={"space-between"} p={3}>
-                  <Button size={"2xs"}>مسیریابی با بلــد</Button>
-                  <Image alt={""} src={"/balad.svg"} width={40} height={40} />
-                </Group>
-              </Stack>
-            </Stack>
-
-            <Separator />
-
-            <Stack
               gapY={5}
               borderRight={"1px solid"}
               borderColor={"border.emphasized"}
             >
-              <Group color={"fg/70"} justify="center">
+              <Group w={"full"} color={"fg/70"} justify="center">
                 <Center
                   border={"2px solid"}
                   borderColor={"border.emphasized"}
@@ -305,7 +390,7 @@ const CafeSlug = () => {
                 <Collapsible.Content dir={"rtl"}>
                   <Stack>
                     <Stack gap={2} separator={<StackSeparator />}>
-                      {dbCoffee?.hours?.map((hour) => (
+                      {dbCoffee?.result?.hours?.map((hour) => (
                         <HStack color={"fg/70"} key={nanoid()} p={3}>
                           <Text
                             flex={1}
@@ -356,54 +441,6 @@ const CafeSlug = () => {
                 </Collapsible.Trigger>
               </Collapsible.Root>
             </Stack>
-
-            <Separator />
-
-            <Stack
-              gapY={5}
-              p={4}
-              rounded={"lg"}
-              border={"3px dotted"}
-              borderColor={"yellow.focusRing/50"}
-            >
-              <Box color={"yellow.fg"}>
-                <Text as={"b"} fontSize={"small"}>
-                  اطلاعات ما ممکنه دقیق نباشه؟
-                </Text>
-                <Text fontSize={"xs"}>
-                  به ما کمک کن که اطلاعات
-                  {"   "}
-                  <b>" {dbCoffee?.name?.fa} "</b>
-                  {"  "}
-                  رو دقیق تر به بقیه نشون بدیم.
-                </Text>
-              </Box>
-
-              <Button
-                bg={"yellow.fg"}
-                placeSelf={"self-end"}
-                size={"xs"}
-                rounded={"lg"}
-              >
-                <Icon as={FaHandsHelping} boxSize={5} />
-                به کمکت نیاز داریم
-              </Button>
-            </Stack>
-
-            <Separator />
-
-            <Stack
-              minH={"8rem"}
-              w={"full"}
-              rounded={"lg"}
-              border={"3px dotted"}
-              borderColor={"fg/30"}
-              p={1}
-            >
-              <Stack transform={"scale(.9)"} overflow={"hidden"}>
-                <YektanetAd adId={"pos-article-display-112303"} />
-              </Stack>
-            </Stack>
           </>
         )}
 
@@ -451,6 +488,8 @@ const CafeSlug = () => {
           </>
         )}
       </Stack>
+
+      <AuthModal />
     </Stack>
   );
 };

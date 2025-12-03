@@ -15,7 +15,7 @@ const Provider = ({ children }: { children: ReactNode }) => {
         overflowX={"hidden"}
         maxW={"sm"}
         h={"100svh"}
-        bg={"bg.subtle"}
+        bg={"bg"}
       >
         {children}
       </Container>

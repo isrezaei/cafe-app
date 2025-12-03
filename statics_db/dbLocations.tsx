@@ -8,12 +8,17 @@ export type Cafe = {
   images: string;
   advertising?: string;
   neighborhoods?: string;
-  vibes?: any[];
-  features?: any[];
-  bestFor?: any[];
-  media?: {
-    images: [];
-    video: [];
+  vibes?: [];
+  features?: [];
+  bestFor?: [];
+  mediaImages: [];
+  mediaVideos: [];
+  hours: [];
+  location?: {
+    name: string;
+    address: string;
+    latitude: number;
+    longitude: number;
   };
 };
 
@@ -203,7 +208,15 @@ export const dbCafes: Cafe[] = [
       { day: "جمعه", open: "07:00", close: "22:00" },
     ],
 
-    media: {
+    location: {
+      name: "همان کافه",
+      address:
+        "استان تهران، شهر تهران، خیابان انقلاب، بعد از تقاطع ولی‌عصر، خیابان برادران مظفر شمالی، نبش بن‌بست اول",
+      latitude: 35.702066668816556,
+      longitude: 51.40410436921992,
+    },
+
+    mediaImages: {
       images: [
         {
           id: 1,
@@ -230,6 +243,22 @@ export const dbCafes: Cafe[] = [
         {
           id: 1,
           url: "https://pedantic-elion-l6oabgj46.storage.c2.liara.space/coffee/haman_coffee/6.mp4",
+        },
+        {
+          id: 2,
+          url: "https://pedantic-elion-l6oabgj46.storage.c2.liara.space/coffee/haman_coffee/%21%40TEHR~1.MP4",
+        },
+        {
+          id: 3,
+          url: "https://pedantic-elion-l6oabgj46.storage.c2.liara.space/coffee/haman_coffee/AQO01Z0VrfsdYZZHW8qI4YOXOVGZI7khf4GkMd3O-4ktKWG_4RlleGdI3ZpYzAe5RkseuUKGCLGo1RjH2mkzcZDT2Du_U0hJR8hkpQo.mp4",
+        },
+        {
+          id: 4,
+          url: "https://pedantic-elion-l6oabgj46.storage.c2.liara.space/coffee/haman_coffee/AQPYH6esD8kg1xUVQYxqgYHbUUqDC1NqdJDewpNSktJvWwIujFMnlAh8jF5sZQpUddYeoGX3zMDUvohpfsE-f_ePnzlQEd6Y-6agu4Y.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=6b96162b-d379-44a7-ae3f-e3cd178bbf19%2F20251115%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20251115T084659Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=f82b650219cb3e7538d174afd718f9e8db6495827a026cf3044c92736abd9152",
+        },
+        {
+          id: 5,
+          url: "https://pedantic-elion-l6oabgj46.storage.c2.liara.space/coffee/haman_coffee/AQPuF8BR_OX2v9mb1f_7Ioz6jb4l412G7MZpoHco66fjlpyKNVUZPO7g7RXPq3sG3w2Njk5BQi8SdCtccy3N1IPZ0-s4VXvfEv8l8AE.mp4",
         },
       ],
     },

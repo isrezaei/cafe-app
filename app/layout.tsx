@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import Provider from "@/app/provider";
 import "swiper/css";
 import "@/app/globals.css";
-import Script from "next/script";
 import React from "react";
 
 export const metadata: Metadata = {
@@ -17,34 +16,39 @@ const LocalFont = localFont({
 
 export default function RootLayout({
   children,
+  // info,
+  auth,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
     <html lang="en" dir={"rtl"}>
       <body className={` ${LocalFont.className}`}>
-        <Provider>{children}</Provider>
+        <Provider>
+          <div>{children}</div>
+          <div>{auth}</div>
+        </Provider>
 
-        <Script
-          id="yektanet-script" // id ضروری برای اسکریپت درون‌خطی
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              !function(e,t,n){
-                e.yektanetAnalyticsObject=n,
-                e[n]=e[n]||function(){e[n].q.push(arguments)},
-                e[n].q=e[n].q||[];
-                var a=t.getElementsByTagName("head")[0],
-                    r=new Date,
-                    c="https://cdn.yektanet.com/superscript/EJAFdwBN/native-no-data-44496/yn_pub.js?v="+r.getFullYear().toString()+"0"+r.getMonth()+"0"+r.getDate()+"0"+r.getHours(),
-                    s=t.createElement("link");
-                s.rel="preload",s.as="script",s.href=c,a.appendChild(s);
-                var l=t.createElement("script");
-                l.async=!0,l.src=c,a.appendChild(l)
-              }(window,document,"yektanet");
-            `,
-          }}
-        />
+        {/*<Script*/}
+        {/*  id="yektanet-script" // id ضروری برای اسکریپت درون‌خطی*/}
+        {/*  strategy="afterInteractive"*/}
+        {/*  dangerouslySetInnerHTML={{*/}
+        {/*    __html: `*/}
+        {/*      !function(e,t,n){*/}
+        {/*        e.yektanetAnalyticsObject=n,*/}
+        {/*        e[n]=e[n]||function(){e[n].q.push(arguments)},*/}
+        {/*        e[n].q=e[n].q||[];*/}
+        {/*        var a=t.getElementsByTagName("head")[0],*/}
+        {/*            r=new Date,*/}
+        {/*            c="https://cdn.yektanet.com/superscript/EJAFdwBN/native-no-data-44496/yn_pub.js?v="+r.getFullYear().toString()+"0"+r.getMonth()+"0"+r.getDate()+"0"+r.getHours(),*/}
+        {/*            s=t.createElement("link");*/}
+        {/*        s.rel="preload",s.as="script",s.href=c,a.appendChild(s);*/}
+        {/*        var l=t.createElement("script");*/}
+        {/*        l.async=!0,l.src=c,a.appendChild(l)*/}
+        {/*      }(window,document,"yektanet");*/}
+        {/*    `,*/}
+        {/*  }}*/}
+        {/*/>*/}
       </body>
     </html>
   );
